@@ -50,8 +50,17 @@ async function derive(text){
 }
 async function load(){const r=await fetch('app.enc');if(!r.ok)throw new Error('load');return new Uint8Array(await r.arrayBuffer())}
 const decrypt=async(key,data)=>new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12)));
-function open_(html){
+function open_(html,key){
   window.lockApp=async()=>{await forget();location.hash='';location.reload()};
+  // 예약 PDF: 같은 열쇠로 풀어 폰에 내려받음. 내려받은 파일은 암호가 풀린 상태
+  window.openDoc=async(file,name)=>{
+    const r=await fetch(file);if(!r.ok)throw new Error('load');
+    const d=new Uint8Array(await r.arrayBuffer());
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12));
+    const url=URL.createObjectURL(new Blob([plain],{type:'application/pdf'})),a=document.createElement('a');
+    a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  };
   document.open();document.write(html);document.close();
 }
 function ask(text=''){form.hidden=false;msg.textContent=text;ok.disabled=false}
@@ -61,7 +70,7 @@ form.onsubmit=async e=>{
   let key,html;try{key=await derive(pw.value);html=await decrypt(key,data)}catch{return ask('암호가 맞지 않아요. 다시 넣어 주세요.')}
   try{await db('readwrite',s=>s.put(key,'key'))}catch{}
   navigator.storage?.persist?.();
-  open_(html);
+  open_(html,key);
 };
 document.getElementById('see').onchange=e=>pw.type=e.target.checked?'text':'password';
 (async()=>{
@@ -70,7 +79,7 @@ document.getElementById('see').onchange=e=>pw.type=e.target.checked?'text':'pass
   let key;try{key=await db('readonly',s=>s.get('key'))}catch{}
   if(!key)return ask();
   let data;try{data=await load()}catch{return ask('내용을 불러오지 못했어요. 인터넷에 연결하고 다시 열어 주세요.')}
-  try{open_(await decrypt(key,data))}catch{await forget();ask('암호가 바뀌었어요. 새 암호를 넣어 주세요.')}
+  try{open_(await decrypt(key,data),key)}catch{await forget();ask('암호가 바뀌었어요. 새 암호를 넣어 주세요.')}
 })();
 })();
 </script>

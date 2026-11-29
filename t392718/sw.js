@@ -1,8 +1,8 @@
 // 한 번 설치한 버전의 파일을 통째로 저장해 두고 그대로 보여준다 (버전이 섞이지 않음).
 // 새로 배포하면 이 파일이 바뀌고, 모든 파일을 내용 확인까지 마친 뒤에만 새 버전으로 넘어간다 → 다음에 열 때 반영.
 const PREFIX = 'trip::t392718::'; // 다른 여행의 저장본은 건드리지 않음
-const CACHE = PREFIX + 'd2d59fbbdf08';
-const FILES = {"index.html": "860caaf6d8a828c21c932a672b0b216a512127b6d66f736f1f2675918c9a1fa7", "app.enc": "b6fb6ec72b75d698b35b7c7981c8800e06d294b7f34437fe7d46b5343727de40", "manifest.webmanifest": "e3075b5ae4a19902471ae09f40d6598f6e9797307ce7cdf628d9505e7bb6c7d1", "icon-192.png": "f65e037e110662b37b557e15e66f1d799fec820c161762d3e91a6ab713466b65", "icon-512.png": "ee9cce95471124e214107c3bb3891df2634d862c7d8154f3698caa43882a33e4"}; // {파일: SHA-256}
+const CACHE = PREFIX + '7d9503f49946';
+const FILES = {"index.html": "5f6c8d66856fdf21a09505c35b0104fde54638f842f8ef6aae4d1ce8e16c83fc", "app.enc": "c2da24c5f62bae62c7564a5350be80dea79bb3d8a94e243244e27d0619bc0753", "manifest.webmanifest": "e3075b5ae4a19902471ae09f40d6598f6e9797307ce7cdf628d9505e7bb6c7d1", "icon-192.png": "f65e037e110662b37b557e15e66f1d799fec820c161762d3e91a6ab713466b65", "icon-512.png": "ee9cce95471124e214107c3bb3891df2634d862c7d8154f3698caa43882a33e4", "d1.enc": "03f8f68c4c81540c565c7cc089248b9ddd409833899496fe7df75b1889f353d8", "d2.enc": "1ae5ae11a24c233cbc24d88cb4b4d2c27e12f2951b41d969ad2ed3c9f3e91bd1", "d3.enc": "924d76befdf4055b92f33543ce99f2b12e491f55969d33d4527ff3aeeec690fc", "d4.enc": "cf3326bce968afa4f5aea6e6fe526a767076b99b967ec56117a9e9ad8dad88c9", "d5.enc": "a07df3049080345f8b8bf4c5a8cacd601626373b78fe3dc10e532c2cf74f3082"}; // {파일: SHA-256}
 
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 
