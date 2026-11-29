@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#b7d0fd">
+<title>우리 가족 여행</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:112.5%}
+body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:linear-gradient(#b7d0fd,#f4f6ff);color:#17213d;font-family:sans-serif;line-height:1.55;word-break:keep-all}
+form{width:100%;max-width:360px;background:#fff;border-radius:24px;padding:24px;text-align:center;box-shadow:0 8px 24px #3d5fb833}
+img{width:96px;height:96px;border-radius:24px;margin:0 auto 12px;display:block}
+h1{font-size:1.2rem;margin-bottom:6px}
+input[type=password],input[type=text]{font:inherit;width:100%;min-height:56px;border-radius:16px;border:2px solid #c9d5f8;padding:8px 14px;margin-top:14px;text-align:center}
+label{display:flex;gap:10px;align-items:center;justify-content:center;min-height:48px;font-size:.9rem}
+label input{width:26px;height:26px}
+button{font:inherit;font-weight:800;width:100%;min-height:58px;border:0;border-radius:99px;background:#3d6fe0;color:#fff;margin-top:6px}
+button:disabled{opacity:.6}
+#msg{color:#a3213f;font-weight:800;min-height:1.6em;margin-top:10px}
+</style>
+</head>
+<body>
+<form id="f" hidden>
+  <img src="icon-192.png" alt="">
+  <h1>우리 가족 여행</h1>
+  <p>가족 암호를 넣어 주세요.<br>처음 한 번만 넣으면 돼요.</p>
+  <input id="pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-label="가족 암호" required>
+  <label><input type="checkbox" id="see">암호 보이기</label>
+  <button id="ok">열기</button>
+  <p id="msg" role="alert"></p>
+</form>
+<script>
+// 이 파일에는 여행 정보가 없다. 내용은 app.enc에 암호화되어 있고, 올바른 암호가 있어야 풀린다.
+// 앱 코드와 이름이 겹치지 않도록 전체를 함수 안에 둔다.
+(()=>{
+const SALT='0fa/bULntvKLjc+3dkCy/A==',ITER=600000;
+const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const form=document.getElementById('f'),pw=document.getElementById('pw'),msg=document.getElementById('msg'),ok=document.getElementById('ok');
+// 폰에는 암호 글자가 아니라, 꺼낼 수 없는 형태의 열쇠를 저장한다
+function db(mode,run){return new Promise((res,rej)=>{const o=indexedDB.open('trip-key::t392718',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction('k',mode),r=run(t.objectStore('k'));t.oncomplete=()=>{o.result.close();res(r.result)};t.onerror=()=>rej(t.error)}})}
+const forget=()=>db('readwrite',s=>s.delete('key')).catch(()=>{});
+async function derive(text){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(text.normalize('NFC').trim()),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(SALT),iterations:ITER},base,{name:'AES-GCM',length:256},false,['decrypt']);
+}
+async function load(){const r=await fetch('app.enc');if(!r.ok)throw new Error('load');return new Uint8Array(await r.arrayBuffer())}
+const decrypt=async(key,data)=>new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12)));
+function open_(html){
+  window.lockApp=async()=>{await forget();location.hash='';location.reload()};
+  document.open();document.write(html);document.close();
+}
+function ask(text=''){form.hidden=false;msg.textContent=text;ok.disabled=false}
+form.onsubmit=async e=>{
+  e.preventDefault();ok.disabled=true;msg.textContent='여는 중이에요…';
+  let data;try{data=await load()}catch{return ask('내용을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}
+  let key,html;try{key=await derive(pw.value);html=await decrypt(key,data)}catch{return ask('암호가 맞지 않아요. 다시 넣어 주세요.')}
+  try{await db('readwrite',s=>s.put(key,'key'))}catch{}
+  navigator.storage?.persist?.();
+  open_(html);
+};
+document.getElementById('see').onchange=e=>pw.type=e.target.checked?'text':'password';
+(async()=>{
+  if(!window.crypto?.subtle)return ask('이 주소에서는 열 수 없어요. https 주소로 열어 주세요.');
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  let key;try{key=await db('readonly',s=>s.get('key'))}catch{}
+  if(!key)return ask();
+  let data;try{data=await load()}catch{return ask('내용을 불러오지 못했어요. 인터넷에 연결하고 다시 열어 주세요.')}
+  try{open_(await decrypt(key,data))}catch{await forget();ask('암호가 바뀌었어요. 새 암호를 넣어 주세요.')}
+})();
+})();
+</script>
+</body>
+</html>
