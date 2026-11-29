@@ -52,11 +52,14 @@ async function load(){const r=await fetch('app.enc');if(!r.ok)throw new Error('l
 const decrypt=async(key,data)=>new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12)));
 function open_(html,key){
   window.lockApp=async()=>{await forget();location.hash='';location.reload()};
-  // 예약 PDF: 같은 열쇠로 풀어 폰에 내려받음. 내려받은 파일은 암호가 풀린 상태
-  window.openDoc=async(file,name)=>{
+  // 예약 PDF: 같은 열쇠로 풂. readDoc은 앱 안 보기용(파일을 만들지 않음), openDoc은 내려받기(받은 파일은 암호가 풀린 상태)
+  window.readDoc=async file=>{
     const r=await fetch(file);if(!r.ok)throw new Error('load');
     const d=new Uint8Array(await r.arrayBuffer());
-    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12));
+    return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12)));
+  };
+  window.openDoc=async(file,name)=>{
+    const plain=await window.readDoc(file);
     const url=URL.createObjectURL(new Blob([plain],{type:'application/pdf'})),a=document.createElement('a');
     a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
